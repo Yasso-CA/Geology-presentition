@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EnergyCore – Fossil Fuel Intelligence</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================
+       GLOBALS
+    ========================================= */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #080b10;
+      --surface:   #0f1520;
+      --card:      #131c2b;
+      --border:    #1e2d42;
+      --accent:    #4ade80;
+      --accent2:   #38bdf8;
+      --accent3:   #f59e0b;
+      --text:      #e2e8f0;
+      --muted:     #64748b;
+      --lamp-off:  #4a5568;
+      --lamp-on:   #4ade80;
+      --glow:      rgba(74,222,128,0.22);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    /* =========================================
+       PAGE SYSTEM
+    ========================================= */
+    #login-page {
+      position: fixed; inset: 0;
+      z-index: 1000;
+      background: var(--bg);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      transition: opacity .7s ease, transform .7s ease;
+    }
+    #login-page.hide {
+      opacity: 0;
+      transform: scale(1.04);
+      pointer-events: none;
+    }
+
+    /* =========================================
+       LAMP SIGN-IN
+    ========================================= */
+    .main-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 80px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .lamp-container {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 200px;
+    }
+
+    .lamp-shade {
+      width: 120px; height: 90px;
+      background: var(--lamp-off);
+      clip-path: polygon(20% 0%, 80% 0%, 100% 100%, 0% 100%);
+      z-index: 10;
+      transition: background .4s;
+      display: flex; justify-content: center; align-items: center;
+      position: relative;
+    }
+
+    .light-beam {
+      position: absolute;
+      top: 90px; left: 50%;
+      width: 400px; height: 550px;
+      background: radial-gradient(ellipse at top, var(--glow) 0%, transparent 80%);
+      clip-path: path("M 140,0 L 260,0 Q 400,550 200,550 Q 0,550 140,0 Z");
+      filter: blur(14px);
+      opacity: 0;
+      transition: opacity .6s ease;
+      pointer-events: none;
+      transform: translateX(-50%);
+    }
+
+    .chain-group {
+      position: absolute;
+      top: 90px; left: 65%;
+      z-index: 15;
+      transform-origin: top center;
+    }
+    .string { width: 2px; height: 65px; background: #718096; transition: height .1s ease-out; }
+    .handle {
+      width: 14px; height: 14px;
+      background: #a0aec0; border-radius: 50%;
+      cursor: grab; transform: translateX(-6px);
+      box-shadow: 0 3px 6px rgba(0,0,0,.5);
+    }
+
+    .is-on .lamp-shade { background: var(--lamp-on); }
+    .is-on .light-beam { opacity: 1; }
+
+    .face { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 14px; }
+    .eye  { width: 8px; height: 8px; background: #2d3748; border-radius: 50%; transition: .3s; }
+    .mouth { width: 18px; height: 2px; background: #2d3748; border-radius: 2px; transition: .3s; }
+
+    .is-on .eye  { background: #fff; transform: scale(1.1); }
+    .is-on .mouth {
+      height: 10px; width: 22px;
+      border: 2px solid #fff; border-top: 0;
+      background: transparent; border-radius: 0 0 12px 12px;
+    }
+
+    .lamp-stand { width: 8px; height: 180px; background: #2d3748; }
+    .lamp-base  { width: 90px; height: 14px; background: #2d3748; border-radius: 7px; }
+
+    /* ----- LOGIN FORM ----- */
+    .login-form {
+      width: 340px;
+      background: var(--surface);
+      padding: 44px 40px;
+      border-radius: 28px;
+      border: 1px solid var(--border);
+      color: var(--text);
+      opacity: 0;
+      transform: translateX(50px);
+      transition: all .65s cubic-bezier(.34,1.56,.64,1);
+      pointer-events: none;
+    }
+    .is-on .login-form { opacity: 1; transform: translateX(0); pointer-events: all; }
+
+    .login-form h2 {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.6rem; font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .login-form .subtitle { color: var(--muted); font-size: .9rem; margin-bottom: 28px; }
+
+    .field-group { margin-bottom: 16px; }
+    .field-group label { display: block; font-size: .82rem; font-weight: 500; color: var(--muted); margin-bottom: 6px; letter-spacing: .04em; text-transform: uppercase; }
+
+    .field-group input {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: .95rem;
+      font-family: 'DM Sans', sans-serif;
+      outline: none;
+      transition: border-color .25s, box-shadow .25s;
+    }
+    .field-group input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(74,222,128,.12);
+    }
+    .field-group input.error { border-color: #f87171; }
+    .field-group input.valid { border-color: var(--accent); }
+
+    .field-error { font-size: .78rem; color: #f87171; margin-top: 5px; min-height: 1em; }
+
+    /* password strength bar */
+    .strength-wrap { margin-top: 8px; }
+    .strength-bars { display: flex; gap: 5px; margin-bottom: 5px; }
+    .strength-bar {
+      flex: 1; height: 4px; border-radius: 4px;
+      background: var(--border);
+      transition: background .3s;
+    }
+    .strength-label { font-size: .78rem; color: var(--muted); }
+
+    .s-weak   .strength-bar:nth-child(1) { background: #f87171; }
+    .s-fair   .strength-bar:nth-child(-n+2) { background: var(--accent3); }
+    .s-good   .strength-bar:nth-child(-n+3) { background: var(--accent2); }
+    .s-strong .strength-bar { background: var(--accent); }
+
+    /* CTA button — centered, not full-width */
+    .login-btn-wrap { display: flex; justify-content: center; margin-top: 24px; }
+    .login-btn {
+      padding: 14px 52px;
+      background: var(--accent);
+      border: none; border-radius: 50px;
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem; font-weight: 700;
+      color: #080b10;
+      cursor: pointer;
+      letter-spacing: .02em;
+      transition: transform .2s, box-shadow .2s, background .2s;
+      box-shadow: 0 4px 24px rgba(74,222,128,.25);
+    }
+    .login-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(74,222,128,.4); }
+    .login-btn:active { transform: scale(.97); }
+
+    .hint { text-align: center; font-size: .82rem; color: var(--muted); margin-top: 18px; }
+    .hint span { color: var(--accent); cursor: pointer; }
+
+    @keyframes swing-back {
+      0%   { transform: rotate(var(--angle)); }
+      40%  { transform: rotate(calc(var(--angle) * -0.5)); }
+      100% { transform: rotate(0deg); }
+    }
+    .swinging { animation: swing-back .8s ease-out forwards; }
+
+    /* =========================================
+       MAIN PAGE
+    ========================================= */
+    #main-page { min-height: 100vh; }
+
+    /* ----- NAV ----- */
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 7vw;
+      background: rgba(8,11,16,.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-logo {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.25rem; font-weight: 800;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .nav-links { display: flex; gap: 32px; }
+    .nav-links a {
+      color: var(--muted); font-size: .9rem;
+      text-decoration: none; transition: color .2s;
+    }
+    .nav-links a:hover { color: var(--text); }
+
+    /* ----- HERO ----- */
+    .hero {
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      justify-content: center; align-items: center;
+      text-align: center;
+      padding: 80px 7vw;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* animated grid background */
+    .hero::before {
+      content: '';
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(var(--border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border) 1px, transparent 1px);
+      background-size: 60px 60px;
+      opacity: .35;
+      mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black, transparent);
+    }
+    .hero::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse 60% 50% at 50% 50%, rgba(74,222,128,.07), transparent);
+    }
+
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(74,222,128,.1); border: 1px solid rgba(74,222,128,.3);
+      color: var(--accent); font-size: .8rem; font-weight: 500;
+      padding: 6px 14px; border-radius: 50px;
+      margin-bottom: 28px; position: relative; z-index: 1;
+      opacity: 0; animation: fadeUp .6s .2s forwards;
+    }
+    .hero-badge::before { content: '⚡'; }
+
+    .hero h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(2.8rem, 7vw, 5.5rem);
+      font-weight: 800; line-height: 1.08;
+      position: relative; z-index: 1;
+      opacity: 0; animation: fadeUp .7s .35s forwards;
+    }
+    .hero h1 .accent { color: var(--accent); }
+    .hero h1 .accent2 { color: var(--accent2); }
+
+    .hero-sub {
+      max-width: 560px; margin: 24px auto 0;
+      font-size: 1.1rem; color: var(--muted); line-height: 1.7;
+      position: relative; z-index: 1;
+      opacity: 0; animation: fadeUp .7s .5s forwards;
+    }
+
+    .hero-cta {
+      display: flex; gap: 16px; margin-top: 44px; flex-wrap: wrap;
+      justify-content: center; position: relative; z-index: 1;
+      opacity: 0; animation: fadeUp .7s .65s forwards;
+    }
+    .btn-primary {
+      padding: 14px 36px; border-radius: 50px;
+      background: var(--accent); color: #080b10;
+      font-family: 'Syne', sans-serif; font-weight: 700;
+      border: none; cursor: pointer;
+      font-size: .95rem; letter-spacing: .02em;
+      transition: transform .2s, box-shadow .2s;
+      box-shadow: 0 4px 24px rgba(74,222,128,.25);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(74,222,128,.4); }
+    .btn-outline {
+      padding: 14px 36px; border-radius: 50px;
+      background: transparent; color: var(--text);
+      font-family: 'Syne', sans-serif; font-weight: 600;
+      border: 1.5px solid var(--border); cursor: pointer;
+      font-size: .95rem;
+      transition: border-color .2s, background .2s;
+    }
+    .btn-outline:hover { border-color: var(--accent); background: rgba(74,222,128,.05); }
+
+    /* floating orbs */
+    .orb {
+      position: absolute; border-radius: 50%; filter: blur(80px); pointer-events: none;
+    }
+    .orb1 { width: 400px; height: 400px; background: rgba(74,222,128,.07); top: -100px; right: -100px; }
+    .orb2 { width: 300px; height: 300px; background: rgba(56,189,248,.06); bottom: 0; left: -80px; }
+
+    /* stats strip */
+    .stats-strip {
+      display: flex; gap: 0; flex-wrap: wrap;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .stat-item {
+      flex: 1; min-width: 180px;
+      padding: 36px 40px;
+      border-right: 1px solid var(--border);
+      text-align: center;
+    }
+    .stat-item:last-child { border-right: none; }
+    .stat-num {
+      font-family: 'Syne', sans-serif;
+      font-size: 2.4rem; font-weight: 800;
+      color: var(--accent);
+    }
+    .stat-desc { font-size: .85rem; color: var(--muted); margin-top: 4px; }
+
+    /* ----- SECTIONS ----- */
+    section.content-section { padding: 120px 7vw; }
+    .section-label {
+      font-size: .75rem; font-weight: 600; letter-spacing: .12em;
+      text-transform: uppercase; color: var(--accent);
+      margin-bottom: 12px;
+    }
+    .section-title {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(1.8rem, 4vw, 2.8rem); font-weight: 800;
+      line-height: 1.2; margin-bottom: 16px;
+    }
+    .section-desc { color: var(--muted); font-size: 1.05rem; line-height: 1.75; max-width: 560px; }
+
+    /* ----- CARDS GRID ----- */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 20px;
+      margin-top: 60px;
+    }
+
+    .topic-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px 28px;
+      position: relative; overflow: hidden;
+      cursor: default;
+      transition: transform .3s, border-color .3s, box-shadow .3s;
+
+      /* scroll reveal start state */
+      opacity: 0;
+      transform: translateY(40px);
+    }
+    .topic-card.revealed {
+      opacity: 1; transform: translateY(0);
+      transition: opacity .6s ease, transform .6s ease, border-color .3s, box-shadow .3s;
+    }
+    .topic-card:hover {
+      border-color: var(--accent);
+      box-shadow: 0 0 40px rgba(74,222,128,.08);
+      transform: translateY(-4px);
+    }
+    .topic-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      transform: scaleX(0); transform-origin: left;
+      transition: transform .3s;
+    }
+    .topic-card:hover::before { transform: scaleX(1); }
+
+    .card-emoji { font-size: 2rem; margin-bottom: 16px; display: block; }
+    .card-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.05rem; font-weight: 700;
+      margin-bottom: 12px;
+    }
+    .card-body { color: var(--muted); font-size: .9rem; line-height: 1.7; }
+
+    /* ----- SPLIT LAYOUT ----- */
+    .split-section {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 80px;
+      align-items: center; padding: 120px 7vw;
+    }
+    @media(max-width:768px) { .split-section { grid-template-columns: 1fr; gap: 40px; } }
+
+    .split-visual {
+      position: relative;
+      opacity: 0; transform: translateX(-50px);
+    }
+    .split-visual.revealed {
+      opacity: 1; transform: translateX(0);
+      transition: opacity .7s ease, transform .7s ease;
+    }
+    .split-content {
+      opacity: 0; transform: translateX(50px);
+    }
+    .split-content.revealed {
+      opacity: 1; transform: translateX(0);
+      transition: opacity .7s .15s ease, transform .7s .15s ease;
+    }
+
+    /* visual panel */
+    .visual-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 40px 36px;
+      position: relative; overflow: hidden;
+    }
+    .visual-panel::after {
+      content: '';
+      position: absolute; bottom: -40px; right: -40px;
+      width: 160px; height: 160px;
+      background: radial-gradient(circle, rgba(74,222,128,.12), transparent);
+    }
+
+    /* bar chart */
+    .bar-chart { display: flex; flex-direction: column; gap: 14px; margin-top: 20px; }
+    .bar-row { display: flex; align-items: center; gap: 14px; }
+    .bar-name { font-size: .82rem; color: var(--muted); min-width: 100px; }
+    .bar-track { flex: 1; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+    .bar-fill  {
+      height: 100%; border-radius: 4px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      width: 0;
+      transition: width 1.2s cubic-bezier(.4,0,.2,1);
+    }
+    .bar-val { font-size: .82rem; color: var(--text); min-width: 40px; text-align: right; }
+
+    /* progress rings */
+    .ring-wrap { display: flex; gap: 28px; flex-wrap: wrap; margin-top: 24px; justify-content: center; }
+    .ring-item { text-align: center; }
+    .ring-item svg { width: 90px; height: 90px; }
+    .ring-bg { fill: none; stroke: var(--border); stroke-width: 6; }
+    .ring-fg {
+      fill: none; stroke-width: 6;
+      stroke-linecap: round;
+      transform-origin: center; transform: rotate(-90deg);
+      stroke-dashoffset: 226; /* 2π×36 = 226 fully hidden */
+      transition: stroke-dashoffset 1.4s cubic-bezier(.4,0,.2,1);
+    }
+    .ring-label { font-family: 'Syne', sans-serif; font-size: .78rem; font-weight: 600; margin-top: 8px; color: var(--muted); }
+    .ring-pct { dominant-baseline: middle; text-anchor: middle; font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700; fill: var(--text); }
+
+    /* ----- TIMELINE ----- */
+    .timeline-section { padding: 120px 7vw; }
+    .timeline-title {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(1.8rem, 4vw, 2.8rem); font-weight: 800;
+      margin-bottom: 60px; text-align: center;
+    }
+
+    .timeline { position: relative; max-width: 760px; margin: 0 auto; }
+    .timeline::before {
+      content: ''; position: absolute;
+      left: 50%; top: 0; bottom: 0; width: 2px;
+      background: var(--border); transform: translateX(-50%);
+    }
+    .tl-item {
+      display: flex; align-items: flex-start;
+      margin-bottom: 60px; position: relative;
+      opacity: 0; transform: translateY(30px);
+    }
+    .tl-item.revealed {
+      opacity: 1; transform: translateY(0);
+      transition: opacity .6s ease, transform .6s ease;
+    }
+    .tl-item:nth-child(odd) { flex-direction: row; }
+    .tl-item:nth-child(even) { flex-direction: row-reverse; }
+
+    .tl-dot {
+      position: absolute; left: 50%; top: 8px;
+      width: 16px; height: 16px;
+      background: var(--accent); border-radius: 50%;
+      transform: translateX(-50%);
+      box-shadow: 0 0 16px rgba(74,222,128,.5);
+    }
+    .tl-content {
+      width: 43%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px; padding: 24px 22px;
+    }
+    .tl-item:nth-child(odd)  .tl-content { margin-right: auto; }
+    .tl-item:nth-child(even) .tl-content { margin-left: auto; }
+
+    .tl-num {
+      font-family: 'Syne', sans-serif;
+      font-size: .72rem; font-weight: 700; letter-spacing: .1em;
+      color: var(--accent); margin-bottom: 8px;
+    }
+    .tl-heading { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; margin-bottom: 8px; }
+    .tl-text { font-size: .87rem; color: var(--muted); line-height: 1.65; }
+
+    /* ----- EGYPT MAP SECTION ----- */
+    .egypt-section {
+      padding: 120px 7vw;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .egypt-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 60px;
+      align-items: start; margin-top: 60px;
+    }
+    @media(max-width:768px) { .egypt-grid { grid-template-columns: 1fr; } }
+
+    .region-list { display: flex; flex-direction: column; gap: 16px; }
+    .region-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px 20px;
+      display: flex; align-items: center; gap: 16px;
+      opacity: 0; transform: translateX(40px);
+    }
+    .region-item.revealed {
+      opacity: 1; transform: translateX(0);
+      transition: opacity .55s ease, transform .55s ease;
+    }
+    .region-icon { font-size: 1.6rem; }
+    .region-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: .95rem; }
+    .region-type { font-size: .8rem; color: var(--muted); margin-top: 2px; }
+    .region-badge {
+      margin-left: auto;
+      font-size: .75rem; font-weight: 600; padding: 4px 10px;
+      border-radius: 50px;
+    }
+    .badge-oil  { background: rgba(245,158,11,.15); color: var(--accent3); }
+    .badge-gas  { background: rgba(56,189,248,.15);  color: var(--accent2); }
+    .badge-both { background: rgba(74,222,128,.12);  color: var(--accent); }
+
+    /* ---- ALTERNATING SECTION ----- */
+    .renewable-section { padding: 120px 7vw; }
+    .re-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; margin-top: 56px; }
+    .re-card {
+      border-radius: 20px; padding: 32px 26px;
+      position: relative; overflow: hidden;
+      opacity: 0; transform: scale(.94);
+    }
+    .re-card.revealed {
+      opacity: 1; transform: scale(1);
+      transition: opacity .6s ease, transform .6s ease;
+    }
+    .re-card-solar  { background: linear-gradient(135deg, #1a1200 0%, #2d1c00 100%); border: 1px solid #3d2a00; }
+    .re-card-wind   { background: linear-gradient(135deg, #001628 0%, #002240 100%); border: 1px solid #003060; }
+    .re-card-hydro  { background: linear-gradient(135deg, #001a1a 0%, #002828 100%); border: 1px solid #004040; }
+    .re-card-future { background: linear-gradient(135deg, #0d001a 0%, #1a0028 100%); border: 1px solid #300050; }
+
+    .re-icon { font-size: 2.4rem; margin-bottom: 20px; display: block; }
+    .re-title { font-family: 'Syne', sans-serif; font-size: 1.05rem; font-weight: 700; margin-bottom: 10px; }
+    .re-text  { font-size: .88rem; color: var(--muted); line-height: 1.65; }
+
+    /* ----- FOOTER ----- */
+    footer {
+      padding: 60px 7vw 40px;
+      border-top: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 20px;
+    }
+    .footer-logo { font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 800; color: var(--muted); }
+    .footer-text { font-size: .82rem; color: var(--muted); }
+
+    /* =========================================
+       ANIMATIONS
+    ========================================= */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =========================================
+       SCROLL PROGRESS BAR
+    ========================================= */
+    #progress-bar {
+      position: fixed; top: 0; left: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      z-index: 9999;
+      transition: width .08s linear;
+      width: 0%;
+    }
+
+    /* responsive */
+    @media(max-width:600px) {
+      .main-wrapper { flex-direction: column; gap: 40px; }
+      .login-form { width: 90vw; padding: 32px 24px; }
+      .stat-item { flex: 0 0 50%; border-right: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- SCROLL PROGRESS -->
+<div id="progress-bar"></div>
+
+<!-- ============================================================
+     LOGIN PAGE
+============================================================ -->
+<div id="login-page">
+  <div class="main-wrapper" id="scene">
+
+    <!-- LAMP -->
+    <div class="lamp-container">
+      <div class="lamp-shade">
+        <div class="face">
+          <div style="display:flex;gap:20px;">
+            <div class="eye"></div>
+            <div class="eye"></div>
+          </div>
+          <div class="mouth"></div>
+        </div>
+      </div>
+      <div class="light-beam"></div>
+      <div class="chain-group" id="chain">
+        <div class="string" id="string"></div>
+        <div class="handle" id="handle"></div>
+      </div>
+      <div class="lamp-stand"></div>
+      <div class="lamp-base"></div>
+    </div>
+
+    <!-- FORM -->
+    <div class="login-form" id="loginForm">
+      <h2>Welcome Back</h2>
+      <p class="subtitle">Pull the chain to turn on the light, then sign in.</p>
+
+      <div class="field-group">
+        <label>Email address</label>
+        <input type="email" id="emailInput" placeholder="you@example.com" autocomplete="email" />
+        <div class="field-error" id="emailError"></div>
+      </div>
+
+      <div class="field-group">
+        <label>Password</label>
+        <input type="password" id="passwordInput" placeholder="Min. 8 chars, upper, number, symbol" />
+        <div class="strength-wrap" id="strengthWrap" style="display:none;">
+          <div class="strength-bars">
+            <div class="strength-bar"></div>
+            <div class="strength-bar"></div>
+            <div class="strength-bar"></div>
+            <div class="strength-bar"></div>
+          </div>
+          <div class="strength-label" id="strengthLabel"></div>
+        </div>
+        <div class="field-error" id="passError"></div>
+      </div>
+
+      <div class="login-btn-wrap">
+        <button class="login-btn" id="loginBtn" onclick="handleLogin()">Sign In →</button>
+      </div>
+
+      <p class="hint">Don't have an account? <span onclick="handleLogin()">Explore as guest</span></p>
+    </div>
+
+  </div>
+</div>
+
+<!-- ============================================================
+     MAIN PAGE
+============================================================ -->
+<div id="main-page">
+
+  <nav>
+    <div class="nav-logo">⚡ EnergyCore</div>
+    <div class="nav-links">
+      <a href="#overview">Overview</a>
+      <a href="#formation">Formation</a>
+      <a href="#egypt">Egypt</a>
+      <a href="#renewable">Renewables</a>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <div class="hero" id="overview">
+    <div class="orb orb1"></div>
+    <div class="orb orb2"></div>
+
+    <div class="hero-badge">Fossil Fuel Intelligence Platform</div>
+    <h1>
+      Understanding<br/>
+      <span class="accent">Petroleum</span> &amp; <span class="accent2">Natural Gas</span>
+    </h1>
+    <p class="hero-sub">
+      A deep dive into the formation, extraction, distribution, and future of Earth's most critical energy resources — and what comes next.
+    </p>
+    <div class="hero-cta">
+      <button class="btn-primary" onclick="document.getElementById('formation').scrollIntoView({behavior:'smooth'})">Explore Topics</button>
+      <button class="btn-outline" onclick="document.getElementById('egypt').scrollIntoView({behavior:'smooth'})">Egypt's Reserves</button>
+    </div>
+  </div>
+
+  <!-- STATS STRIP -->
+  <div class="stats-strip">
+    <div class="stat-item">
+      <div class="stat-num" data-count="8">0</div>
+      <div class="stat-desc">Key Topics Covered</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num" data-count="4">0</div>
+      <div class="stat-desc">Major Egyptian Regions</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num" data-suffix="M+">0</div>
+      <div class="stat-desc">Years to Form Fossil Fuels</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num" data-count="3">0</div>
+      <div class="stat-desc">Renewable Alternatives</div>
+    </div>
+  </div>
+
+  <!-- ===== SECTION 1: OVERVIEW CARDS ===== -->
+  <section class="content-section" id="formation">
+    <div class="section-label">Core Concepts</div>
+    <h2 class="section-title">What Are Fossil Fuels?</h2>
+    <p class="section-desc">Petroleum and natural gas are the two most important fossil fuels powering modern civilization — both originating from ancient marine organisms over millions of years.</p>
+
+    <div class="cards-grid">
+
+      <div class="topic-card">
+        <span class="card-emoji">🌍</span>
+        <div class="card-title">Petroleum &amp; Natural Gas</div>
+        <div class="card-body">Petroleum is a liquid hydrocarbon mixture ranging from black to dark brown, used for fuels, plastics, and chemicals. Natural gas is colorless methane that burns more cleanly — ideal for cooking, heating, and electricity generation.</div>
+      </div>
+
+      <div class="topic-card">
+        <span class="card-emoji">⚗️</span>
+        <div class="card-title">Formation Process</div>
+        <div class="card-body">Microscopic ocean organisms died and settled on the ocean floor, buried under sediment for millions of years. Increasing heat and pressure converted this organic material into energy-rich hydrocarbons — effectively storing ancient solar energy.</div>
+      </div>
+
+      <div class="topic-card">
+        <span class="card-emoji">🪨</span>
+        <div class="card-title">Porosity &amp; Permeability</div>
+        <div class="card-body">Reservoir rocks trap migrating oil and gas. Porosity determines storage capacity, while permeability controls fluid flow. High porosity with low permeability can store large volumes but release oil slowly, impacting extraction efficiency.</div>
+      </div>
+
+      <div class="topic-card">
+        <span class="card-emoji">🛢️</span>
+        <div class="card-title">Extraction &amp; Refining</div>
+        <div class="card-body">Extraction starts with geological mapping and seismic surveys, followed by deep drilling. Oil and gas may flow naturally or require pumps. Crude oil is then refined into gasoline, diesel, jet fuel, and chemical feedstocks.</div>
+      </div>
+
+      <div class="topic-card">
+        <span class="card-emoji">📉</span>
+        <div class="card-title">Production Trends</div>
+        <div class="card-body">Global fossil fuel production has risen alongside population growth and industrial expansion. Consumption, however, is rising even faster — creating a long-term sustainability challenge and accelerating the search for alternative energy sources.</div>
+      </div>
+
+      <div class="topic-card">
+        <span class="card-emoji">⚠️</span>
+        <div class="card-title">Finite Resources</div>
+        <div class="card-body">Fossil fuels are non-renewable: they take millions of years to form and cannot be replaced in a human lifetime. Their use drives air pollution and climate change, making conservation and energy transition critically important.</div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ===== SECTION 2: RESERVOIR PROPERTIES SPLIT ===== -->
+  <div class="split-section">
+    <div class="split-visual">
+      <div class="visual-panel">
+        <div class="section-label" style="margin-bottom:20px;">Reservoir Properties</div>
+        <div class="bar-chart" id="barChart">
+          <div class="bar-row">
+            <span class="bar-name">Gulf of Suez</span>
+            <div class="bar-track"><div class="bar-fill" data-width="88%"></div></div>
+            <span class="bar-val">88%</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-name">Western Desert</span>
+            <div class="bar-track"><div class="bar-fill" data-width="74%"></div></div>
+            <span class="bar-val">74%</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-name">Nile Delta</span>
+            <div class="bar-track"><div class="bar-fill" data-width="62%"></div></div>
+            <span class="bar-val">62%</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-name">Mediterranean</span>
+            <div class="bar-track"><div class="bar-fill" data-width="55%"></div></div>
+            <span class="bar-val">55%</span>
+          </div>
+        </div>
+
+        <div style="margin-top:36px;">
+          <div class="section-label" style="margin-bottom:16px;">Resource Types</div>
+          <div class="ring-wrap" id="ringWrap">
+            <div class="ring-item">
+              <svg viewBox="0 0 90 90">
+                <circle class="ring-bg" cx="45" cy="45" r="36"/>
+                <circle class="ring-fg" cx="45" cy="45" r="36" stroke="#4ade80" stroke-dasharray="226" data-pct="80"/>
+                <text class="ring-pct" x="45" y="45">80%</text>
+              </svg>
+              <div class="ring-label">Petroleum</div>
+            </div>
+            <div class="ring-item">
+              <svg viewBox="0 0 90 90">
+                <circle class="ring-bg" cx="45" cy="45" r="36"/>
+                <circle class="ring-fg" cx="45" cy="45" r="36" stroke="#38bdf8" stroke-dasharray="226" data-pct="65"/>
+                <text class="ring-pct" x="45" y="45">65%</text>
+              </svg>
+              <div class="ring-label">Natural Gas</div>
+            </div>
+            <div class="ring-item">
+              <svg viewBox="0 0 90 90">
+                <circle class="ring-bg" cx="45" cy="45" r="36"/>
+                <circle class="ring-fg" cx="45" cy="45" r="36" stroke="#f59e0b" stroke-dasharray="226" data-pct="45"/>
+                <text class="ring-pct" x="45" y="45">45%</text>
+              </svg>
+              <div class="ring-label">Reserves</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="split-content">
+      <div class="section-label">Extraction Science</div>
+      <h2 class="section-title">How Reservoirs Work</h2>
+      <p class="section-desc" style="margin-bottom:20px;">Oil and gas migrate through porous rock layers until trapped by impermeable cap rock. Two properties define a reservoir's quality:</p>
+      <p class="section-desc" style="margin-bottom:20px;"><strong style="color:var(--accent);">Porosity</strong> — the percentage of empty space within rock. High porosity means the rock can hold large volumes of oil or gas.</p>
+      <p class="section-desc" style="margin-bottom:20px;"><strong style="color:var(--accent2);">Permeability</strong> — how easily fluid flows through interconnected pores. High permeability means faster, easier extraction.</p>
+      <p class="section-desc">A reservoir can be rich in stored fuel but commercially unviable if permeability is too low — making both properties essential for economic extraction.</p>
+    </div>
+  </div>
+
+  <!-- ===== SECTION 3: TIMELINE ===== -->
+  <section class="timeline-section" id="timeline">
+    <h2 class="timeline-title">The Journey of Fossil Fuels</h2>
+    <div class="timeline">
+
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-content">
+          <div class="tl-num">STAGE 01</div>
+          <div class="tl-heading">Ancient Marine Life</div>
+          <div class="tl-text">Billions of microscopic organisms lived in ancient oceans, absorbing solar energy through photosynthesis. Their bodies stored enormous amounts of chemical energy.</div>
+        </div>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-content">
+          <div class="tl-num">STAGE 02</div>
+          <div class="tl-heading">Burial &amp; Compression</div>
+          <div class="tl-text">When organisms died, they sank and were buried under accumulating layers of sediment. Over millions of years, heat and pressure began transforming organic matter.</div>
+        </div>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-content">
+          <div class="tl-num">STAGE 03</div>
+          <div class="tl-heading">Hydrocarbon Formation</div>
+          <div class="tl-text">Chemical reactions converted the compressed organic material into liquid petroleum and gaseous methane — concentrated packets of ancient energy ready to be released.</div>
+        </div>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-content">
+          <div class="tl-num">STAGE 04</div>
+          <div class="tl-heading">Migration &amp; Trapping</div>
+          <div class="tl-text">Hydrocarbons migrate upward through permeable rock until trapped by impermeable cap rock, forming underground reservoirs that can be detected by seismic surveys.</div>
+        </div>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-content">
+          <div class="tl-num">STAGE 05</div>
+          <div class="tl-heading">Discovery &amp; Extraction</div>
+          <div class="tl-text">Modern technology maps these reservoirs. Wells are drilled, and pressure or pumps bring petroleum and natural gas to the surface for refining and distribution.</div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ===== SECTION 4: EGYPT ===== -->
+  <section class="egypt-section" id="egypt">
+    <div class="section-label">Geographic Distribution</div>
+    <h2 class="section-title">Fossil Fuels in Egypt</h2>
+    <p class="section-desc">Egypt's oil and gas reserves are concentrated in four key regions, each playing a vital role in national energy production and economic development.</p>
+
+    <div class="egypt-grid">
+      <div class="region-list">
+
+        <div class="region-item">
+          <span class="region-icon">🌊</span>
+          <div>
+            <div class="region-name">Gulf of Suez</div>
+            <div class="region-type">Egypt's most prolific oil-producing basin</div>
+          </div>
+          <span class="region-badge badge-oil">Oil</span>
+        </div>
+
+        <div class="region-item">
+          <span class="region-icon">🏜️</span>
+          <div>
+            <div class="region-name">Western Desert</div>
+            <div class="region-type">Significant oil &amp; gas reserves inland</div>
+          </div>
+          <span class="region-badge badge-both">Oil &amp; Gas</span>
+        </div>
+
+        <div class="region-item">
+          <span class="region-icon">🌿</span>
+          <div>
+            <div class="region-name">Nile Delta</div>
+            <div class="region-type">Major natural gas source</div>
+          </div>
+          <span class="region-badge badge-gas">Gas</span>
+        </div>
+
+        <div class="region-item">
+          <span class="region-icon">🌐</span>
+          <div>
+            <div class="region-name">Mediterranean Sea</div>
+            <div class="region-type">Offshore deepwater gas fields</div>
+          </div>
+          <span class="region-badge badge-gas">Gas</span>
+        </div>
+
+      </div>
+
+      <div class="visual-panel split-visual" style="align-self:stretch;">
+        <div class="section-label" style="margin-bottom:20px;">Why Location Matters</div>
+        <p style="color:var(--muted);font-size:.92rem;line-height:1.75;margin-bottom:20px;">
+          Fossil fuels are not evenly distributed. Egypt's reserves are shaped by ancient sea basins, tectonic history, and the types of rock formations present in each region.
+        </p>
+        <p style="color:var(--muted);font-size:.92rem;line-height:1.75;margin-bottom:20px;">
+          Geological maps and seismic surveys guide exploration teams to identify which rock layers hold reservoir potential — connecting ancient geography to today's energy supply.
+        </p>
+        <p style="color:var(--muted);font-size:.92rem;line-height:1.75;">
+          Understanding this distribution is essential for long-term planning of national energy production, export strategy, and transitioning to renewables.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SECTION 5: RENEWABLES ===== -->
+  <section class="renewable-section" id="renewable">
+    <div class="section-label">The Way Forward</div>
+    <h2 class="section-title">Alternative Energy Sources</h2>
+    <p class="section-desc">Since fossil fuels are finite and environmentally costly, the world is accelerating toward cleaner, renewable alternatives that will never run out.</p>
+
+    <div class="re-cards">
+
+      <div class="re-card re-card-solar">
+        <span class="re-icon">☀️</span>
+        <div class="re-title">Solar Energy</div>
+        <div class="re-text">Especially promising for Egypt, which enjoys some of the world's highest solar irradiance. Photovoltaic panels convert sunlight directly into electricity with zero emissions.</div>
+      </div>
+
+      <div class="re-card re-card-wind">
+        <span class="re-icon">💨</span>
+        <div class="re-title">Wind Energy</div>
+        <div class="re-text">Regions with consistent, strong winds — such as Egypt's Gulf of Suez coast — are ideal for wind turbines that generate clean power around the clock.</div>
+      </div>
+
+      <div class="re-card re-card-hydro">
+        <span class="re-icon">💧</span>
+        <div class="re-title">Hydropower</div>
+        <div class="re-text">Flowing water drives turbines to produce electricity. The Aswan High Dam exemplifies Egypt's existing hydropower capacity, providing a reliable renewable baseload.</div>
+      </div>
+
+      <div class="re-card re-card-future">
+        <span class="re-icon">🔋</span>
+        <div class="re-title">Future Technologies</div>
+        <div class="re-text">Green hydrogen, advanced geothermal, and next-gen nuclear are emerging as complementary solutions — ensuring a fully sustainable energy mix for coming generations.</div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-logo">⚡ EnergyCore</div>
+    <div class="footer-text">Educational resource on petroleum, natural gas &amp; renewable energy — based on earth sciences curriculum.</div>
+  </footer>
+
+</div><!-- /main-page -->
+
+<script>
+/* ============================================================
+   LAMP INTERACTION
+============================================================ */
+const handle  = document.getElementById('handle');
+const chain   = document.getElementById('chain');
+const strEl   = document.getElementById('string');
+const scene   = document.getElementById('scene');
+const baseH   = 65;
+let dragging  = false;
+
+handle.addEventListener('pointerdown', e => {
+  dragging = true;
+  chain.classList.remove('swinging');
+  handle.setPointerCapture(e.pointerId);
+});
+
+window.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  const rect = chain.getBoundingClientRect();
+  const dx = e.clientX - rect.left;
+  const dy = e.clientY - rect.top;
+  let angle = Math.atan2(dx, dy) * (180 / Math.PI);
+  angle = Math.max(Math.min(angle, 45), -45);
+  const dist = Math.sqrt(dx*dx + dy*dy);
+  const stretch = Math.max(baseH, Math.min(dist, 140));
+  chain.style.transform = `rotate(${angle}deg)`;
+  strEl.style.height = `${stretch}px`;
+  scene.style.setProperty('--angle', `${angle}deg`);
+});
+
+window.addEventListener('pointerup', () => {
+  if (!dragging) return;
+  dragging = false;
+  if (parseInt(strEl.style.height) > baseH + 35) {
+    scene.classList.toggle('is-on');
+  }
+  strEl.style.transition = 'height 0.4s cubic-bezier(0.175,0.885,0.32,1.275)';
+  strEl.style.height = `${baseH}px`;
+  chain.classList.add('swinging');
+  setTimeout(() => { strEl.style.transition = ''; }, 400);
+});
+
+/* ============================================================
+   VALIDATION HELPERS
+============================================================ */
+const emailInput   = document.getElementById('emailInput');
+const passwordInput= document.getElementById('passwordInput');
+const emailError   = document.getElementById('emailError');
+const passError    = document.getElementById('passError');
+const strengthWrap = document.getElementById('strengthWrap');
+const strengthLabel= document.getElementById('strengthLabel');
+const barChart_el  = document.getElementById('barChart'); // reuse name safely
+
+function validateEmail(v) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
+}
+
+function getStrength(pw) {
+  let score = 0;
+  if (pw.length >= 8)  score++;
+  if (/[A-Z]/.test(pw)) score++;
+  if (/[0-9]/.test(pw)) score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+  return score;
+}
+
+emailInput.addEventListener('input', () => {
+  const v = emailInput.value;
+  if (!v) { emailError.textContent = ''; emailInput.className = ''; return; }
+  if (validateEmail(v)) {
+    emailInput.classList.replace('error','valid') || emailInput.classList.add('valid');
+    emailInput.classList.remove('error');
+    emailError.textContent = '';
+  } else {
+    emailInput.classList.add('error'); emailInput.classList.remove('valid');
+    emailError.textContent = 'Please enter a valid email address.';
+  }
+});
+
+passwordInput.addEventListener('input', () => {
+  const pw = passwordInput.value;
+  if (!pw) { strengthWrap.style.display = 'none'; passError.textContent = ''; return; }
+  strengthWrap.style.display = 'block';
+  const s = getStrength(pw);
+  const barsEl = strengthWrap.querySelector('.strength-bars');
+  barsEl.className = 'strength-bars';
+  const labels = ['', 'Weak 🔴', 'Fair 🟡', 'Good 🔵', 'Strong 🟢'];
+  const classes = ['', 's-weak','s-fair','s-good','s-strong'];
+  barsEl.classList.add(classes[s]);
+  strengthLabel.textContent = labels[s];
+  if (s < 4) {
+    const hints = [];
+    if (pw.length < 8)       hints.push('at least 8 characters');
+    if (!/[A-Z]/.test(pw))   hints.push('an uppercase letter');
+    if (!/[0-9]/.test(pw))   hints.push('a number');
+    if (!/[^A-Za-z0-9]/.test(pw)) hints.push('a special character (!@#…)');
+    passError.textContent = hints.length ? `Add: ${hints.join(', ')}` : '';
+  } else {
+    passError.textContent = '';
+  }
+});
+
+function handleLogin() {
+  const email = emailInput.value;
+  const pw    = passwordInput.value;
+  let ok = true;
+
+  if (!validateEmail(email)) {
+    emailError.textContent = 'Please enter a valid email address.';
+    emailInput.classList.add('error');
+    ok = false;
+  }
+  if (getStrength(pw) < 3) {
+    passError.textContent = 'Password is too weak. Use 8+ chars, uppercase, number, and symbol.';
+    passwordInput.classList.add('error');
+    ok = false;
+  }
+  if (!ok) return;
+
+  // Success — transition to main page
+  const loginPage = document.getElementById('login-page');
+  loginPage.classList.add('hide');
+  setTimeout(() => { loginPage.style.display = 'none'; }, 750);
+  startCounters();
+}
+
+/* ============================================================
+   SCROLL ANIMATIONS (IntersectionObserver)
+============================================================ */
+const revealTargets = document.querySelectorAll(
+  '.topic-card, .tl-item, .region-item, .re-card, .split-visual, .split-content'
+);
+
+const revealObserver = new IntersectionObserver((entries) => {
+  entries.forEach((entry, i) => {
+    if (entry.isIntersecting) {
+      const el = entry.target;
+      const delay = el.dataset.delay || 0;
+      setTimeout(() => el.classList.add('revealed'), delay);
+      revealObserver.unobserve(el);
+    }
+  });
+}, { threshold: 0.12 });
+
+// stagger cards
+document.querySelectorAll('.cards-grid .topic-card').forEach((el, i) => {
+  el.dataset.delay = i * 80;
+  revealObserver.observe(el);
+});
+document.querySelectorAll('.re-card').forEach((el, i) => {
+  el.dataset.delay = i * 100;
+  revealObserver.observe(el);
+});
+document.querySelectorAll('.region-item').forEach((el, i) => {
+  el.dataset.delay = i * 100;
+  revealObserver.observe(el);
+});
+document.querySelectorAll('.tl-item').forEach((el, i) => {
+  el.dataset.delay = i * 120;
+  revealObserver.observe(el);
+});
+document.querySelectorAll('.split-visual, .split-content').forEach(el => revealObserver.observe(el));
+
+/* bar chart animation */
+const barObserver = new IntersectionObserver((entries) => {
+  if (entries[0].isIntersecting) {
+    document.querySelectorAll('.bar-fill').forEach(b => {
+      b.style.width = b.dataset.width;
+    });
+    barObserver.disconnect();
+  }
+}, { threshold: 0.3 });
+if (document.getElementById('barChart')) barObserver.observe(document.getElementById('barChart'));
+
+/* ring animation */
+const ringObserver = new IntersectionObserver((entries) => {
+  if (entries[0].isIntersecting) {
+    document.querySelectorAll('.ring-fg').forEach(r => {
+      const pct = +r.dataset.pct;
+      const circumference = 226;
+      const offset = circumference - (pct / 100) * circumference;
+      r.style.strokeDashoffset = offset;
+    });
+    ringObserver.disconnect();
+  }
+}, { threshold: 0.3 });
+const rw = document.getElementById('ringWrap');
+if (rw) ringObserver.observe(rw);
+
+/* ============================================================
+   SCROLL PROGRESS BAR
+============================================================ */
+window.addEventListener('scroll', () => {
+  const scrolled = window.scrollY;
+  const total = document.documentElement.scrollHeight - window.innerHeight;
+  document.getElementById('progress-bar').style.width = `${(scrolled / total) * 100}%`;
+});
+
+/* ============================================================
+   COUNTER ANIMATION
+============================================================ */
+function startCounters() {
+  document.querySelectorAll('[data-count]').forEach(el => {
+    const target = +el.dataset.count;
+    const suffix = el.dataset.suffix || '';
+    let current = 0;
+    const step = Math.ceil(target / 40);
+    const timer = setInterval(() => {
+      current = Math.min(current + step, target);
+      el.textContent = current + suffix;
+      if (current >= target) clearInterval(timer);
+    }, 40);
+  });
+  // special "M+" counter
+  document.querySelectorAll('[data-suffix="M+"]').forEach(el => {
+    let c = 0;
+    const timer = setInterval(() => {
+      c = Math.min(c + 2, 100);
+      el.textContent = c + 'M+';
+      if (c >= 100) clearInterval(timer);
+    }, 25);
+  });
+}
+
+/* also trigger counters on scroll if already on main page */
+const statsObserver = new IntersectionObserver((entries) => {
+  if (entries[0].isIntersecting) { startCounters(); statsObserver.disconnect(); }
+}, { threshold: 0.5 });
+const statsStrip = document.querySelector('.stats-strip');
+if (statsStrip) statsObserver.observe(statsStrip);
+</script>
+</body>
+</html>
